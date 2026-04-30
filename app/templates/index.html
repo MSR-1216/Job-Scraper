@@ -1,0 +1,84 @@
+<!doctype html>
+<html>
+<head>
+  <title>{{ app_name }}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body{font-family:Inter,Arial,sans-serif;background:#f7f8fb;margin:0;color:#111827}.wrap{max-width:1220px;margin:0 auto;padding:28px}.hero{background:white;border-radius:24px;padding:24px;box-shadow:0 10px 30px #0001;margin-bottom:20px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}.card{background:white;border-radius:18px;padding:18px;box-shadow:0 8px 22px #0000000d}.job{margin-bottom:14px}.tag{display:inline-block;padding:5px 10px;border-radius:999px;background:#eef2ff;font-size:12px;margin:2px}.fresh{background:#dcfce7}.recent{background:#fef3c7}.unknown{background:#e5e7eb}.ok{background:#dcfce7}.remote_us{background:#dbeafe}.us{background:#e0f2fe}.muted{color:#6b7280}.btn{border:0;background:#111827;color:white;padding:10px 14px;border-radius:12px;cursor:pointer;text-decoration:none;display:inline-block}input,select{padding:10px;border:1px solid #d1d5db;border-radius:12px}form{display:flex;gap:10px;flex-wrap:wrap}a{color:#2563eb;text-decoration:none}.pill{font-size:13px;background:#f3f4f6;border-radius:999px;padding:8px 12px;display:inline-block;margin:4px 6px 4px 0}.warn{background:#fff7ed}.small{font-size:12px}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <h1>{{ app_name }}</h1>
+    <p class="muted">Next-level real-time mode: fresh US jobs only for alerts, sponsorship-ranked results, state filters, and clearance / citizen-only / no-sponsor blocking.</p>
+    <span class="pill">🔥 Fresh = &lt; {{ fresh_hours }}h</span>
+    <span class="pill">🟡 Recent = {{ fresh_hours }}–{{ recent_hours }}h</span>
+    <span class="pill">🇺🇸 US only: {{ us_only }}</span>
+    <span class="pill">📍 States: {{ allowed_states }}</span>
+    <span class="pill">Alert sponsor score ≥ {{ alert_min_sponsorship_score }}</span>
+    <br><br><form action="/run" method="post"><button class="btn" type="submit">Run pipeline now</button></form>
+  </div>
+
+  <div class="grid">
+    <div class="card"><b>Fresh &lt; {{ fresh_hours }}h</b><h2>{{ fresh }}</h2></div>
+    <div class="card"><b>Recent backup</b><h2>{{ recent }}</h2></div>
+    <div class="card"><b>US allowed</b><h2>{{ us_count }}</h2></div>
+    <div class="card"><b>Remote US</b><h2>{{ remote_us }}</h2></div>
+    <div class="card"><b>Explicit sponsorship</b><h2>{{ explicit }}</h2></div>
+    <div class="card"><b>Likely sponsors</b><h2>{{ likely }}</h2></div>
+    <div class="card"><b>Total stored</b><h2>{{ total }}</h2></div>
+  </div>
+
+  <div class="card" style="margin-top:20px">
+    <form method="get" action="/">
+      <input name="q" placeholder="Search title/company/location" value="{{ q or '' }}" />
+      <select name="recency">
+        <option value="">All recency</option>
+        {% for r in recencies %}<option value="{{ r }}" {% if recency==r %}selected{% endif %}>{{ r }}</option>{% endfor %}
+      </select>
+      <select name="role">
+        <option value="">All roles</option>
+        {% for r in roles %}<option value="{{ r }}" {% if role==r %}selected{% endif %}>{{ r }}</option>{% endfor %}
+      </select>
+      <select name="sponsor">
+        <option value="">All sponsorship labels</option>
+        {% for s in sponsors %}<option value="{{ s }}" {% if sponsor==s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+      </select>
+      <select name="location">
+        <option value="">All locations</option>
+        {% for l in locations %}<option value="{{ l }}" {% if location==l %}selected{% endif %}>{{ l }}</option>{% endfor %}
+      </select>
+      <select name="state">
+        <option value="">All detected states</option>
+        {% for st in states %}<option value="{{ st }}" {% if state==st %}selected{% endif %}>{{ st }}</option>{% endfor %}
+      </select>
+      <button class="btn" type="submit">Filter</button>
+    </form>
+  </div>
+
+  <div class="card warn" style="margin-top:20px">
+    <b>Filter behavior:</b>
+    <span class="muted small">Plain “Remote” is treated as unknown and excluded unless <code>ALLOW_UNKNOWN_LOCATION=true</code>. “Remote US”, “United States”, state names/abbreviations, and major US cities are kept.</span>
+  </div>
+
+  <div style="margin-top:20px">
+  {% for job in jobs %}
+    <div class="card job">
+      <h3><a href="{{ job.url }}" target="_blank">{{ job.title }}</a></h3>
+      <p><b>{{ job.company }}</b> · {{ job.location }} · <span class="muted">{{ job.source }}</span></p>
+      <span class="tag {{ job.recency_label }}">{{ job.recency_label }}</span>
+      <span class="tag {{ job.location_label }}">{{ job.location_label }}{% if job.detected_state %}: {{ job.detected_state }}{% endif %}</span>
+      <span class="tag ok">{{ job.sponsorship_label }}: {{ job.sponsorship_score }}</span>
+      <span class="tag">{{ job.role_family }}</span>
+      {% if job.experience_min is not none %}<span class="tag">{{ job.experience_min }}–{{ job.experience_max }} yrs</span>{% endif %}
+      {% if job.alert_sent %}<span class="tag">Telegram sent</span>{% endif %}
+      <p class="muted">Posted: {{ job.posted_at or 'unknown' }} · Discovered: {{ job.discovered_at }}</p>
+    </div>
+  {% else %}
+    <div class="card"><p>No jobs for this filter. Try “All recency”, loosen sponsor score, or run the pipeline.</p></div>
+  {% endfor %}
+  </div>
+</div>
+</body>
+</html>

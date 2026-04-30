@@ -1,0 +1,11 @@
+services:
+  job-pipeline:
+    build: .
+    container_name: job-pipeline
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./jobs.db:/app/jobs.db
+    restart: unless-stopped
